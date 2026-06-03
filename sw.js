@@ -1,6 +1,6 @@
 // sw.js - Service Worker para YelyNails
 
-const CACHE_NAME = 'yelynails-v1';
+const CACHE_NAME = 'yelynails-v49';
 const urlsToCache = [
   '/yelynails/',
   '/yelynails/index.html',
@@ -17,7 +17,16 @@ const urlsToCache = [
   '/yelynails/icons/icon-152x152.png',
   '/yelynails/icons/icon-192x192.png',
   '/yelynails/icons/icon-384x384.png',
-  '/yelynails/icons/icon-512x512.png'
+  '/yelynails/icons/icon-512x512.png',
+  '/yelynails/vendor/react.production.min.js',
+  '/yelynails/vendor/react-dom.production.min.js',
+  '/yelynails/vendor/babel.min.js',
+  '/yelynails/vendor/bcrypt.min.js',
+  '/yelynails/vendor/tailwind-browser.js',
+  '/yelynails/vendor/lucide/lucide.css',
+  '/yelynails/vendor/lucide/lucide.woff2',
+  '/yelynails/utils/push-config.js',
+  '/yelynails/utils/push-notifications.js'
 ];
 
 // ============================================
@@ -137,6 +146,51 @@ self.addEventListener('message', event => {
       });
     });
   }
+});
+
+// ============================================
+// WEB PUSH OPCIONAL
+// ============================================
+self.addEventListener('push', event => {
+  let payload = {};
+
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (error) {
+    payload = {
+      title: 'RservasRoma',
+      body: event.data ? event.data.text() : 'Tienes una nueva notificación'
+    };
+  }
+
+  const title = payload.title || 'RservasRoma';
+  const options = {
+    body: payload.body || 'Tienes una nueva notificación',
+    icon: '/yelynails/icons/icon-192x192.png',
+    badge: '/yelynails/icons/icon-96x96.png',
+    tag: payload.tag || 'rservasroma',
+    data: {
+      url: payload.url || '/yelynails/admin.html',
+      ...(payload.data || {})
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+
+  const targetUrl = event.notification?.data?.url || '/yelynails/admin.html';
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url.includes(targetUrl) && 'focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow(targetUrl);
+      return null;
+    })
+  );
 });
 
 console.log('✅ Service Worker configurado para YelyNails');
